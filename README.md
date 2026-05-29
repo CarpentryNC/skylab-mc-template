@@ -42,21 +42,104 @@ Every top-level folder in `mc-vault-skeleton/` carries a stub `README.md` that e
 
 ## Bootstrap a new workspace
 
+### Prerequisites
+
+- **macOS or Linux** (Windows via WSL works; native Windows PowerShell port is on the contribution wishlist)
+- **`bash`**, **`rsync`**, **`sed`**, **`git`** — all standard on macOS/Linux
+- **[Obsidian](https://obsidian.md)** — installed and opened at least once (so `~/Obsidian/` exists, or whatever target directory you pick)
+- **[`uv`](https://github.com/astral-sh/uv)** (optional, recommended) — only needed if you want to run the cross-vault resolver skill that ships in the skeleton
+
+### Usage
+
 ```bash
-git clone https://github.com/<your-fork>/skylab-mc-template.git my-workspace-bootstrap
-cd my-workspace-bootstrap
-./scripts/bootstrap.sh my-workspace
+git clone https://github.com/<your-fork>/skylab-mc-template.git
+cd skylab-mc-template
+./scripts/bootstrap.sh <workspace-name> [<target-dir>]
 ```
 
-The bootstrap script:
+**Arguments:**
+- `<workspace-name>` — short kebab-case slug. Becomes the prefix for both vault folder names. **Required.**
+- `<target-dir>` — parent directory for the new vaults. **Optional**, defaults to `~/Obsidian/`.
 
-1. Copies `mc-vault-skeleton/` → `~/Obsidian/my-workspace-mc/`
-2. Copies `ace-vault-skeleton/` → `~/Obsidian/my-workspace-ace/` (currently a stub; full ACE skeleton lands post-migration)
-3. Substitutes `{{WORKSPACE_NAME}}` placeholders in `vaults.yaml`
-4. Runs `git init` in each new vault
-5. Prints next-step instructions for Obsidian Sync registration
+**Examples:**
 
-You end up with two ready-to-use vaults. Open each in Obsidian (`File → Open another vault → Open folder as vault`), register Sync if desired, and start filing your first INIT.
+```bash
+./scripts/bootstrap.sh acme                      # → ~/Obsidian/acme-mc + ~/Obsidian/acme-ace
+./scripts/bootstrap.sh my-workspace ~/Vaults     # → ~/Vaults/my-workspace-mc + ~/Vaults/my-workspace-ace
+./scripts/bootstrap.sh client-name ~/Dev/vaults  # → ~/Dev/vaults/client-name-mc + ~/Dev/vaults/client-name-ace
+```
+
+### What the script does
+
+1. **Copies skeletons** to the target paths via `rsync -a` (preserves permissions, file modes, the `bootstrap.sh` script's executable bit on the skill scripts).
+2. **Substitutes `{{WORKSPACE_NAME}}` placeholders** in every text file (`.md`, `.yaml`, `.yml`, `.toml`, `.json`) under both new vaults. Only file affected by substitution today is `mc-vault-skeleton/.github/skills/vault-cross-link-resolver/vaults.yaml`, which carries `{{WORKSPACE_NAME}}-mc` and `{{WORKSPACE_NAME}}-ace` paths for the resolver to find your vaults.
+3. **Runs `git init -b main`** in each new vault. (The template repo's `.git/` does NOT get carried over — each new vault starts with a fresh, empty git history.)
+4. **Prints next-step instructions** for opening the vaults in Obsidian, registering with Obsidian Sync if desired, and installing the resolver dependencies via `uv sync`.
+
+The script is **idempotent**: re-running on an existing workspace skips the copy + git init for vaults that already exist. Safe to run twice.
+
+### What you get
+
+Two ready-to-use Obsidian vaults at `<target-dir>/<workspace-name>-{mc,ace}/`:
+
+**`<workspace-name>-mc/`** — full Mission Control skeleton:
+- All 11 top-level folders (per the pipeline-stage architecture below) with stub `README.md` files explaining purpose + pipeline role
+- `.github/` with agent and skill directories ready for content; `vault-cross-link-resolver` skill pre-installed
+- `.obsidian/` with universal per-vault config (app, appearance, core-plugins); per-device state generated on first Obsidian open
+- `.gitignore` excluding per-device Obsidian caches, Python venv, secrets
+- Empty git repo on `main` branch
+
+**`<workspace-name>-ace/`** — currently a stub (full ACE skeleton lands post-migration). See `ace-vault-skeleton/README.md` for the timing rationale.
+
+### Verifying the bootstrap
+
+```bash
+# Verify both vault folders exist
+ls -la "$HOME/Obsidian/<workspace-name>-mc"
+ls -la "$HOME/Obsidian/<workspace-name>-ace"
+
+# Confirm placeholder substitution
+grep "root:" "$HOME/Obsidian/<workspace-name>-mc/.github/skills/vault-cross-link-resolver/vaults.yaml"
+# Expected output:
+#     root: ~/Obsidian/<workspace-name>-mc
+#     root: ~/Obsidian/<workspace-name>-ace
+
+# Confirm git is initialized
+git -C "$HOME/Obsidian/<workspace-name>-mc" status
+git -C "$HOME/Obsidian/<workspace-name>-ace" status
+
+# (Optional) Run the resolver skill's tests
+cd "$HOME/Obsidian/<workspace-name>-mc/.github/skills/vault-cross-link-resolver"
+uv sync
+uv run python tests/test_resolver.py
+# Expected: PASS lines for all unit tests
+```
+
+### Next steps after bootstrap
+
+1. **Open each vault in Obsidian** (`File → Open another vault → Open folder as vault → <vault path>`). Obsidian will create per-device `.obsidian/workspace.json` etc.; these are git-ignored.
+2. **(Optional) Register with Obsidian Sync** (`Settings → Sync → Choose remote vault → Create new remote vault`). Note: each synced vault counts against your plan limit (10 vaults on the standard plan as of 2026).
+3. **(Optional) Install resolver dependencies** for the cross-vault canonical-token resolver:
+   ```bash
+   cd <vault path>/.github/skills/vault-cross-link-resolver
+   uv sync
+   ```
+4. **File your first MC-INIT**: open `<workspace-name>-mc/00 Mission Control/Initiatives/` and create `MC-INIT-001 - <Your First Initiative>.md` with frontmatter from `templates/` (once those templates land post-migration; in the meantime, use the existing INIT files from the source workspace as reference).
+5. **Set up the agent harness**: populate `.github/agents/` and `.github/skills/` per your tooling preferences. The Sky-MC source workspace had four vault agents (`vault-archivist`, `vault-day-closer`, `vault-oracle`, `vault-strategist`) and ~10 skills.
+
+### Troubleshooting
+
+**"Permission denied" running bootstrap.sh** → ensure the script is executable: `chmod +x scripts/bootstrap.sh`.
+
+**`sed: command not found` or "extra characters at the end of g command"** → BSD sed (macOS) vs GNU sed (Linux) syntax differs. The script auto-detects which variant is installed. If it fails, check your `sed --version` and report at the issue tracker.
+
+**Target directory doesn't exist** → bootstrap creates parent directories via `mkdir -p`. If you see a permission error, ensure you can write to the parent path.
+
+**Workspace exists but bootstrap was interrupted** → the script is idempotent; just re-run. Existing vault folders are detected and the copy step is skipped. To fully restart, `rm -rf <vault path>` first.
+
+**`uv: command not found` when running resolver tests** → install `uv` from <https://github.com/astral-sh/uv>. The resolver is optional — Obsidian works fine without it; the resolver is for cross-vault audit gates.
+
+**Cross-vault references don't resolve** → confirm `vaults.yaml` has correct paths (`grep root:` per the verification command above). The placeholder substitution might have been skipped if the vault was created before the bootstrap script — re-run bootstrap with the same args.
 
 ---
 
