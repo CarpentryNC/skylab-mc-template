@@ -1,0 +1,46 @@
+# Sky-MC .gitignore
+# Per-device Obsidian caches that should not sync via git.
+# Obsidian Sync handles app-side configuration sync independently.
+
+# Obsidian per-device state
+.obsidian/workspace*.json
+.obsidian/workspaces.json
+.obsidian/cache/
+.obsidian/graph.json
+.obsidian/canvas.json
+
+# Obsidian plugin per-device data
+.obsidian/plugins/*/data.json
+!.obsidian/plugins/*/data.json.template
+
+# Sync conflict files
+*.sync-conflict-*
+*.conflict.*
+
+# macOS noise
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+
+# Editor / IDE noise
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local environment / secrets — should never land in vault
+.env
+.env.*
+!.env.example
+
+# Python (for any vault-side scripts under .github/skills/*/scripts/)
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# uv (matches LLM Wiki pattern)
+.python-version

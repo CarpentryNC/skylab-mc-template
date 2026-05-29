@@ -1,0 +1,6 @@
+# Template-repo gitignore (workspace skeletons have their own gitignores inside)
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/

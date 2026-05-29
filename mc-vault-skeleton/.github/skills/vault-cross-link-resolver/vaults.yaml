@@ -1,0 +1,29 @@
+# Bootstrap path manifest for vault-cross-link-resolver.
+#
+# Replace {{WORKSPACE_NAME}} placeholders with your actual workspace name
+# (scripts/bootstrap.sh in the template repo does this for you).
+#
+# Single source of truth for vault locations until the entity registry ships.
+# After registry, this file is superseded.
+
+vaults:
+  mc:
+    root: ~/Obsidian/{{WORKSPACE_NAME}}-mc
+    aliases: [MC, mc, mission-control, {{WORKSPACE_NAME}}-mc]
+    scopes:
+      - "00 Mission Control"
+      - "01 Projects"
+      - "02 Research"
+      - "03 Knowledge"
+      - "04 Reviews"
+      - "80 Registry"
+      - "90 Archive"
+
+  ace:
+    root: ~/Obsidian/{{WORKSPACE_NAME}}-ace
+    aliases: [ACE, ace, daily-driver, {{WORKSPACE_NAME}}-ace]
+    scopes:
+      - "Atlas"
+      - "Calendar"
+      - "Efforts"
+      - "90 Archive"
