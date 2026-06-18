@@ -15,7 +15,8 @@ skylab-mc-template/
 ├── CONTRIBUTING.md              ← contribution model
 ├── CHANGELOG.md                 ← versioning ledger
 ├── scripts/
-│   └── bootstrap.sh             ← one-shot setup script
+│   ├── bootstrap.sh             ← one-shot setup script (paired -mc / -ace vaults)
+│   └── bootstrap-am.sh          ← single-vault Account Manager OS setup
 ├── mc-vault-skeleton/           ← FULL Mission Control vault skeleton (empty content)
 │   ├── .github/                 ← agents, skills, prompts, scripts/workflows
 │   │   └── skills/vault-cross-link-resolver/   ← Python+uv cross-vault resolver
@@ -32,11 +33,17 @@ skylab-mc-template/
 │   ├── schema/                  ← support layer (frontmatter contracts)
 │   ├── templates/               ← support layer (Templater sources)
 │   └── README.md
-└── ace-vault-skeleton/          ← ACE vault stub (populated post-Daily-Driver migration)
-    └── README.md                ← see note on timing
+├── ace-vault-skeleton/          ← ACE vault stub (populated post-Daily-Driver migration)
+│   └── README.md                ← see note on timing
+└── am-vault-skeleton/           ← single-vault Account Manager OS (standalone, no MC half)
+    ├── .claude/skills/          ← 4 native Claude Code skills (brief, closer, intake, draft)
+    ├── Accounts/ Leads/ "Daily Notes/" Library/ schema/ templates/ automation/
+    └── README.md
 ```
 
-Every top-level folder in `mc-vault-skeleton/` carries a stub `README.md` that explains its purpose, its pipeline-stage role (active triage → durable output → control plane → archive), and how it binds to the MC ID namespaces (MC-INIT, MC-REQ, MC-KB, MC-REVIEW, MC-AGENT, MC-OWNER).
+Every top-level folder in `mc-vault-skeleton/` carries a stub `README.md` that explains its purpose, its pipeline-stage role (active triage → durable output → control plane → archive), and how it binds to the MC ID namespaces (MC-INIT, MC-REQ, MC-KB, MC-REVIEW, MC-AGENT, MC-OWNER). The standalone `am-vault-skeleton/` likewise ships per-folder stub READMEs, but scoped to its account pipeline — it uses **no MC IDs** (see `am-vault-skeleton/README.md`).
+
+> **Three skeletons, two topologies.** `mc-vault-skeleton` + `ace-vault-skeleton` form the paired two-vault control-plane workspace (`bootstrap.sh`). `am-vault-skeleton` is a standalone single-vault **Account Manager OS** for client/relationship-management work (`bootstrap-am.sh`) — proven as the `rachel-am-toolkit` instance, then generalized here. See the **single-vault AM workspace** section below.
 
 ---
 
@@ -140,6 +147,36 @@ uv run python tests/test_resolver.py
 **`uv: command not found` when running resolver tests** → install `uv` from <https://github.com/astral-sh/uv>. The resolver is optional — Obsidian works fine without it; the resolver is for cross-vault audit gates.
 
 **Cross-vault references don't resolve** → confirm `vaults.yaml` has correct paths (`grep root:` per the verification command above). The placeholder substitution might have been skipped if the vault was created before the bootstrap script — re-run bootstrap with the same args.
+
+---
+
+## Bootstrap a single-vault AM workspace
+
+For account-manager / client-relationship work that doesn't need the full Mission Control control
+plane, `am-vault-skeleton/` is a **standalone single vault** with four Claude Code skills: a morning
+**brief**, an evening **closeout**, fast lead/account **intake**, and voice-aware **drafting**.
+
+```bash
+./scripts/bootstrap-am.sh <workspace-name> [<target-dir>]
+# → <target-dir>/<workspace-name>-am   (default target-dir: ~/Obsidian)
+
+./scripts/bootstrap-am.sh rachel              # → ~/Obsidian/rachel-am
+./scripts/bootstrap-am.sh acme ~/Vaults       # → ~/Vaults/acme-am
+```
+
+What it does (mirrors `bootstrap.sh`): copies the skeleton, substitutes `{{WORKSPACE_NAME}}`, runs
+`git init -b main`. Then, on the operator's Mac:
+
+```bash
+cd "<target-dir>/<workspace-name>-am"
+claude                              # first run interactive: "run am-daily-brief"
+automation/install-schedule.sh      # optional: brief 07:30 + closer 18:00, Mon–Fri (launchd)
+```
+
+**No GitHub or Copilot account is required** — the skills live in `.claude/skills/` (Claude Code's
+native home), and the only prerequisite is Claude Code installed + logged in. The skills only read,
+draft, and record — they never email, message, or send. See `am-vault-skeleton/README.md` for the
+full layout and customization points (`Library/` voice + templates, `schema/account.md` stages).
 
 ---
 
