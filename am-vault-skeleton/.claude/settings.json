@@ -1,0 +1,21 @@
+{
+  "$comment": "Scopes what the scheduled brief/closer jobs may do without prompting. Read/search are always allowed; writes are limited to this vault's note folders. Nothing here grants network or send access.",
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Edit(Accounts/**)",
+      "Edit(Leads/**)",
+      "Edit(Daily Notes/**)",
+      "Write(Accounts/**)",
+      "Write(Leads/**)",
+      "Write(Daily Notes/**)"
+    ],
+    "deny": [
+      "WebFetch",
+      "WebSearch",
+      "Bash"
+    ]
+  }
+}
