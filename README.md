@@ -41,7 +41,7 @@ skylab-mc-template/
     └── README.md
 ```
 
-Every top-level folder in `mc-vault-skeleton/` (and `am-vault-skeleton/`) carries a stub `README.md` that explains its purpose, its pipeline-stage role (active triage → durable output → control plane → archive), and how it binds to the MC ID namespaces (MC-INIT, MC-REQ, MC-KB, MC-REVIEW, MC-AGENT, MC-OWNER).
+Every top-level folder in `mc-vault-skeleton/` carries a stub `README.md` that explains its purpose, its pipeline-stage role (active triage → durable output → control plane → archive), and how it binds to the MC ID namespaces (MC-INIT, MC-REQ, MC-KB, MC-REVIEW, MC-AGENT, MC-OWNER). The standalone `am-vault-skeleton/` likewise ships per-folder stub READMEs, but scoped to its account pipeline — it uses **no MC IDs** (see `am-vault-skeleton/README.md`).
 
 > **Three skeletons, two topologies.** `mc-vault-skeleton` + `ace-vault-skeleton` form the paired two-vault control-plane workspace (`bootstrap.sh`). `am-vault-skeleton` is a standalone single-vault **Account Manager OS** for client/relationship-management work (`bootstrap-am.sh`) — proven as the `rachel-am-toolkit` instance, then generalized here. See the **single-vault AM workspace** section below.
 

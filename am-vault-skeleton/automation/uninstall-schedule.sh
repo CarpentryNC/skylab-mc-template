@@ -15,17 +15,18 @@ VAULT="$(cd "$AUTO/.." && pwd)"
 WORKSPACE="$(basename "$VAULT")"; WORKSPACE="${WORKSPACE%-am}"
 LA="$HOME/Library/LaunchAgents"
 
-run() { if [ "$DRY_RUN" = 1 ]; then printf '   [dry-run] %s\n' "$*"; else eval "$*"; fi; }
+# No eval: run executes its argv directly (paths-with-spaces safe, no injection surface).
+run() { if [ "$DRY_RUN" = 1 ]; then printf '   [dry-run] %s\n' "$*"; else "$@"; fi; }
 
 for label in "com.$WORKSPACE.am.brief" "com.$WORKSPACE.am.closer"; do
   if [ -f "$LA/$label.plist" ]; then
     echo "==> Unloading + removing $label"
-    run "launchctl unload '$LA/$label.plist' 2>/dev/null || true"
-    run "rm -f '$LA/$label.plist'"
+    run launchctl unload "$LA/$label.plist" 2>/dev/null || true
+    run rm -f "$LA/$label.plist"
   fi
 done
 
 echo "==> Removing run scripts"
-run "rm -f '$VAULT/bin/am-brief.sh' '$VAULT/bin/am-close.sh'"
+run rm -f "$VAULT/bin/am-brief.sh" "$VAULT/bin/am-close.sh"
 
 echo "==> Done. Schedule off. Vault, notes, and skills untouched (skills still work on demand)."
